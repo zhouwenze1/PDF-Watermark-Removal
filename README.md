@@ -52,7 +52,7 @@ PDF 水印去除工具 —— 基于 Flask 的 Web 应用，支持两种水印�
 
 ```bash
 # 克隆仓库
-git clone https://github.com/yourusername/PDF-Watermark-Removal.git
+git clone https://github.com/zhouwenze1/PDF-Watermark-Removal.git
 cd PDF-Watermark-Removal
 
 # 安装依赖
