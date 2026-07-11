@@ -1,0 +1,37 @@
+# ── Python ──
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+.eggs/
+*.whl
+dist/
+build/
+*.spec
+*.manifest
+
+# ── IDE ──
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── Project data ──
+uploads/
+output/
+temp/
+
+# ── Test / intermediate PDFs ──
+*.pdf
+
+# ── OS ──
+Thumbs.db
+.DS_Store
+Desktop.ini
+
+# ── Virtual environment ──
+venv/
+.venv/
+env/
+.env/

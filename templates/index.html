@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF 水印去除工具</title>
+<style>
+:root {
+  --bg: #f1f4f9;
+  --surface: #fff;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --danger: #dc2626;
+  --success: #16a34a;
+  --text: #0f172a;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+  --border: #e2e8f0;
+  --radius: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,.06);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+.app-wrap {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 32px 20px 60px;
+}
+
+/* ── Header ───────────────────────────────────── */
+.app-header {
+  margin-bottom: 28px;
+}
+.app-header h1 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -.3px;
+}
+.app-header p {
+  color: var(--text-secondary);
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+/* ── Cards ─────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+  margin-bottom: 20px;
+}
+.card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  margin-bottom: 16px;
+}
+
+/* ── Upload zone ───────────────────────────────── */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 40px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+.upload-zone:hover,
+.upload-zone.dragover {
+  border-color: var(--primary);
+  background: #f8faff;
+}
+.upload-zone .icon {
+  font-size: 36px;
+  line-height: 1;
+  margin-bottom: 8px;
+  color: var(--text-muted);
+}
+.upload-zone .label {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.upload-zone .label strong {
+  color: var(--primary);
+}
+.upload-zone .hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+.upload-zone input[type=file] { display: none; }
+
+.file-info {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.file-info .name {
+  flex: 1;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-info .size {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.file-info .remove {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.file-info .remove:hover {
+  background: #f1f1f1;
+  color: var(--danger);
+}
+
+/* ── Method tabs ──────────────────────────────── */
+.method-tabs {
+  display: flex;
+  gap: 0;
+  background: #f1f4f9;
+  border-radius: 6px;
+  padding: 3px;
+  margin-bottom: 20px;
+}
+.method-tab {
+  flex: 1;
+  padding: 9px 16px;
+  border: none;
+  background: transparent;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: all .2s;
+}
+.method-tab:hover { color: var(--text); }
+.method-tab.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.method-tab .badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 10px;
+  margin-left: 5px;
+  vertical-align: middle;
+  background: #e0e7ff;
+  color: #4338ca;
+}
+.method-tab.active .badge { background: #dbeafe; color: #1d4ed8; }
+
+.method-panel { display: none; }
+.method-panel.active { display: block; }
+
+/* ── Form controls ────────────────────────────── */
+.form-group {
+  margin-bottom: 14px;
+}
+.form-group:last-child { margin-bottom: 0; }
+
+.form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.form-group .desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.form-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.form-row .form-group { flex: 1; min-width: 140px; }
+
+input[type=text],
+input[type=number],
+select {
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  transition: border-color .2s;
+  font-family: inherit;
+}
+input[type=text]:focus,
+input[type=number]:focus,
+select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+
+input[type=checkbox] {
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  accent-color: var(--primary);
+  vertical-align: middle;
+}
+.checkbox-label {
+  font-size: 14px;
+  font-weight: 500;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* ── Workers row ──────────────────────────────── */
+.workers-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.workers-row label {
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.workers-row input[type=number] {
+  width: 80px;
+  text-align: center;
+}
+.workers-row .cpu-note {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ── Buttons ──────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 24px;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all .15s;
+  font-family: inherit;
+}
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+.btn-success {
+  background: var(--success);
+  color: #fff;
+}
+.btn-success:hover:not(:disabled) { background: #15803d; }
+
+.btn-outline {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+.btn-outline:hover:not(:disabled) { background: #f8fafc; color: var(--text); }
+
+.process-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* ── Spinner ──────────────────────────────────── */
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255,255,255,.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .6s linear infinite;
+  display: none;
+}
+.btn.loading .spinner { display: inline-block; }
+.btn.loading .btn-text { display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Result ───────────────────────────────────── */
+.result-section {
+  display: none;
+}
+.result-section.visible {
+  display: block;
+}
+
+.result-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 12px;
+}
+.result-status.success {
+  background: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+.result-status.error {
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+.result-status .check { font-size: 18px; }
+
+.result-detail {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+  line-height: 1.7;
+}
+.result-detail code {
+  background: #f1f5f9;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.result-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ── Responsive ───────────────────────────────── */
+@media (max-width: 600px) {
+  .app-wrap { padding: 20px 14px; }
+  .card { padding: 16px; }
+  .upload-zone { padding: 28px 16px; }
+  .process-row { flex-direction: column; align-items: stretch; }
+  .process-row .btn { justify-content: center; }
+  .form-row .form-group { min-width: 100%; }
+  .workers-row { justify-content: center; }
+}
+</style>
+</head>
+<body>
+
+<div class="app-wrap">
+
+  <!-- Header -->
+  <div class="app-header">
+    <h1>PDF 水印去除工具</h1>
+    <p>支持直接 PDF 操作和图像识别两种水印去除方法，多线程并发处理可配置</p>
+  </div>
+
+  <!-- Upload -->
+  <div class="card">
+    <div class="card-title">上传 PDF</div>
+    <div class="upload-zone" id="uploadZone">
+      <div class="icon">&#x1F4C4;</div>
+      <div class="label">拖拽 PDF 到此处，或 <strong>点击选择文件</strong></div>
+      <div class="hint">仅支持 PDF 格式</div>
+      <input type="file" id="fileInput" accept=".pdf">
+    </div>
+    <div class="file-info" id="fileInfo">
+      <span class="name" id="fileName"></span>
+      <span class="size" id="fileSize"></span>
+      <button class="remove" id="removeFile" title="移除文件">&times;</button>
+    </div>
+  </div>
+
+  <!-- Method tabs -->
+  <div class="card">
+    <div class="method-tabs" id="methodTabs">
+      <button class="method-tab active" data-method="fitz_direct">
+        Fitz 直接操作
+        <span class="badge">无损</span>
+      </button>
+      <button class="method-tab" data-method="opencv_raster">
+        OpenCV 图像识别
+        <span class="badge">强力</span>
+      </button>
+    </div>
+
+    <!-- Panel: Fitz Direct -->
+    <div class="method-panel active" id="panel_fitz_direct">
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="remove_annotations" checked>
+          删除注释（Annotations）
+        </label>
+        <div class="desc">移除 PDF 中的所有注释层元素</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="xobject_prefix">XObject 前缀</label>
+          <input type="text" id="xobject_prefix" placeholder="例如: Watermark">
+          <div class="desc">按前缀匹配并移除图像对象引用</div>
+        </div>
+        <div class="form-group">
+          <label for="text_keywords">文本关键词</label>
+          <input type="text" id="text_keywords" placeholder="词1, 词2, 词3">
+          <div class="desc">按关键词用背景色覆盖水印文本</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="cover_top_rect">覆盖区域 (x0,y0,x1,y1)</label>
+          <input type="text" id="cover_top_rect" placeholder="0, 0, 600, 60">
+          <div class="desc">留空则不覆盖特定区域</div>
+        </div>
+        <div class="form-group">
+          <label for="cover_color">覆盖颜色 (R,G,B)</label>
+          <input type="text" id="cover_color" value="1, 1, 1">
+          <div class="desc">取值范围 0~1，1,1,1 为白色</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel: OpenCV Raster -->
+    <div class="method-panel" id="panel_opencv_raster">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="dpi">渲染 DPI</label>
+          <input type="number" id="dpi" value="300" min="72" max="600">
+          <div class="desc">越高越清晰但越慢，建议 200~300</div>
+        </div>
+        <div class="form-group">
+          <label for="image_format">图像格式</label>
+          <select id="image_format">
+            <option value="JPEG" selected>JPEG（体积小）</option>
+            <option value="PNG">PNG（无损）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="jpeg_quality">JPEG 质量</label>
+          <input type="number" id="jpeg_quality" value="95" min="10" max="100">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="hsv_lower">HSV 下限 (H,S,V)</label>
+          <input type="text" id="hsv_lower" value="160, 160, 160">
+          <div class="desc">水印颜色的 HSV 下限</div>
+        </div>
+        <div class="form-group">
+          <label for="hsv_upper">HSV 上限 (H,S,V)</label>
+          <input type="text" id="hsv_upper" value="255, 255, 255">
+          <div class="desc">水印颜色的 HSV 上限</div>
+        </div>
+        <div class="form-group">
+          <label for="gaussian_blur">高斯模糊核</label>
+          <input type="number" id="gaussian_blur" value="1" min="1" max="15" step="2">
+          <div class="desc">奇数，1 为不模糊</div>
+        </div>
+      </div>
+
+      <div style="background:#f8fafc;border:1px solid var(--border);border-radius:6px;padding:12px 14px;font-size:13px;color:var(--text-secondary);margin-top:4px;">
+        <strong>提示：</strong> 图像识别方法通过颜色范围匹配水印区域并用白色覆盖。
+        请根据实际水印颜色调整 HSV 上下限。浅灰色水印默认值（160~255）通常适用。
+      </div>
+    </div>
+  </div>
+
+  <!-- Process -->
+  <div class="card">
+    <div class="process-row">
+      <div class="workers-row">
+        <label for="workers">并发线程数</label>
+        <input type="number" id="workers" value="{{ cpu_count }}" min="1" max="64">
+        <span class="cpu-note">CPU 核心: {{ cpu_count }}</span>
+      </div>
+      <button class="btn btn-primary" id="startBtn">
+        <span class="btn-text">开始处理</span>
+        <span class="spinner"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="card result-section" id="resultSection">
+    <div class="card-title">处理结果</div>
+    <div class="result-status" id="resultStatus"></div>
+    <div class="result-detail" id="resultDetail"></div>
+    <div class="result-actions" id="resultActions"></div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ── State ──────────────────────────────────────
+  var uploaded = null;    // { job_id, filepath, original_name, size }
+
+  // ── DOM refs ───────────────────────────────────
+  var uploadZone   = document.getElementById("uploadZone");
+  var fileInput    = document.getElementById("fileInput");
+  var fileInfo     = document.getElementById("fileInfo");
+  var fileName     = document.getElementById("fileName");
+  var fileSize     = document.getElementById("fileSize");
+  var removeBtn    = document.getElementById("removeFile");
+  var methodTabs   = document.getElementById("methodTabs");
+  var startBtn     = document.getElementById("startBtn");
+  var resultSec    = document.getElementById("resultSection");
+  var resultStatus = document.getElementById("resultStatus");
+  var resultDetail = document.getElementById("resultDetail");
+  var resultActions= document.getElementById("resultActions");
+  var workersInput = document.getElementById("workers");
+
+  // ── Upload handlers ────────────────────────────
+  function humanSize(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / 1048576).toFixed(2) + " MB";
+  }
+
+  function showFileInfo(name, size) {
+    fileName.textContent = name;
+    fileSize.textContent = humanSize(size);
+    fileInfo.style.display = "flex";
+    uploadZone.style.display = "none";
+  }
+
+  function hideFileInfo() {
+    fileInfo.style.display = "none";
+    uploadZone.style.display = "block";
+    uploaded = null;
+    fileInput.value = "";
+    resultSec.classList.remove("visible");
+  }
+
+  function doUpload(file) {
+    if (!file || file.type !== "application/pdf") {
+      alert("请选择 PDF 文件");
+      return;
+    }
+
+    var fd = new FormData();
+    fd.append("file", file);
+
+    fetch("/upload", { method: "POST", body: fd })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.error) { alert(data.error); return; }
+        uploaded = data;
+        showFileInfo(data.original_name, data.size);
+        resultSec.classList.remove("visible");
+      })
+      .catch(function (e) {
+        alert("上传失败: " + e.message);
+      });
+  }
+
+  uploadZone.addEventListener("click", function () { fileInput.click(); });
+  fileInput.addEventListener("change", function () {
+    if (fileInput.files.length) doUpload(fileInput.files[0]);
+  });
+
+  uploadZone.addEventListener("dragover", function (e) {
+    e.preventDefault();
+    uploadZone.classList.add("dragover");
+  });
+  uploadZone.addEventListener("dragleave", function () {
+    uploadZone.classList.remove("dragover");
+  });
+  uploadZone.addEventListener("drop", function (e) {
+    e.preventDefault();
+    uploadZone.classList.remove("dragover");
+    if (e.dataTransfer.files.length) doUpload(e.dataTransfer.files[0]);
+  });
+
+  removeBtn.addEventListener("click", hideFileInfo);
+
+  // ── Method tab switching ───────────────────────
+  methodTabs.addEventListener("click", function (e) {
+    var btn = e.target.closest(".method-tab");
+    if (!btn) return;
+
+    methodTabs.querySelectorAll(".method-tab").forEach(function (t) { t.classList.remove("active"); });
+    btn.classList.add("active");
+
+    var method = btn.getAttribute("data-method");
+    document.querySelectorAll(".method-panel").forEach(function (p) { p.classList.remove("active"); });
+    document.getElementById("panel_" + method).classList.add("active");
+
+    resultSec.classList.remove("visible");
+  });
+
+  // ── Collect params ────────────────────────────
+  function getParams() {
+    var activeTab = methodTabs.querySelector(".method-tab.active");
+    var method = activeTab.getAttribute("data-method");
+
+    if (method === "fitz_direct") {
+      return {
+        remove_annotations: document.getElementById("remove_annotations").checked,
+        xobject_prefix:     document.getElementById("xobject_prefix").value.trim(),
+        cover_top_rect:     document.getElementById("cover_top_rect").value.trim(),
+        cover_color:        document.getElementById("cover_color").value.trim(),
+        text_keywords:      document.getElementById("text_keywords").value.trim(),
+      };
+    } else {
+      return {
+        dpi:           parseInt(document.getElementById("dpi").value, 10) || 300,
+        image_format:  document.getElementById("image_format").value,
+        jpeg_quality:  parseInt(document.getElementById("jpeg_quality").value, 10) || 95,
+        hsv_lower:     document.getElementById("hsv_lower").value.trim(),
+        hsv_upper:     document.getElementById("hsv_upper").value.trim(),
+        gaussian_blur: parseInt(document.getElementById("gaussian_blur").value, 10) || 1,
+      };
+    }
+  }
+
+  // ── Process ────────────────────────────────────
+  startBtn.addEventListener("click", function () {
+    if (!uploaded) { alert("请先上传 PDF 文件"); return; }
+
+    var activeTab = methodTabs.querySelector(".method-tab.active");
+    var method = activeTab.getAttribute("data-method");
+    var params = getParams();
+    var workers = parseInt(workersInput.value, 10) || 1;
+
+    // Reset / show loading
+    resultSec.classList.remove("visible");
+    startBtn.disabled = true;
+    startBtn.classList.add("loading");
+
+    fetch("/process", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        filepath: uploaded.filepath,
+        method: method,
+        workers: workers,
+        params: params,
+      }),
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      startBtn.disabled = false;
+      startBtn.classList.remove("loading");
+
+      if (data.error) {
+        showError(data.error);
+        return;
+      }
+
+      showSuccess(data);
+    })
+    .catch(function (e) {
+      startBtn.disabled = false;
+      startBtn.classList.remove("loading");
+      showError("请求失败: " + e.message);
+    });
+  });
+
+  function showSuccess(data) {
+    resultSec.classList.add("visible");
+    resultStatus.className = "result-status success";
+    resultStatus.innerHTML = '<span class="check">&#10003;</span> 处理完成';
+
+    var methodLabel = data.method === "fitz_direct" ? "Fitz 直接操作" : "OpenCV 图像识别";
+    var lines = [];
+    lines.push("<strong>方法：</strong>" + methodLabel);
+    lines.push("<strong>总页数：</strong>" + data.total_pages + " 页");
+    if (data.modified !== undefined) {
+      lines.push("<strong>检测到水印：</strong>" + (data.modified ? "是" : "否（文件已原样保存）"));
+    }
+    lines.push("<strong>处理用时：</strong>" + data.elapsed + " 秒");
+    resultDetail.innerHTML = lines.join("<br>");
+
+    resultActions.innerHTML =
+      '<a href="' + data.download_url + '" class="btn btn-success" download>&#8595; 下载处理后的 PDF</a>' +
+      '<button class="btn btn-outline" onclick="location.reload()">重新开始</button>';
+  }
+
+  function showError(msg) {
+    resultSec.classList.add("visible");
+    resultStatus.className = "result-status error";
+    resultStatus.innerHTML = '<span class="check">&#10007;</span> 处理失败';
+    resultDetail.textContent = msg;
+    resultActions.innerHTML = "";
+  }
+
+})();
+</script>
+</body>
+</html>
